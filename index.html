@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3-D Shapes 立體圖形 - 互動3D學習筆記</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --blue:#2563EB;--blue-l:#DBEAFE;--green:#059669;--green-l:#D1FAE5;
+    --orange:#D97706;--orange-l:#FEF3C7;--pink:#EC4899;--pink-l:#FCE7F3;
+    --purple:#7C3AED;--purple-l:#EDE9FE;--red:#DC2626;--red-l:#FEE2E2;
+    --g900:#111827;--g700:#374151;--g500:#6B7280;--g200:#E5E7EB;--g100:#F3F4F6;--g50:#F9FAFB;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Nunito','Noto Sans TC',system-ui,sans-serif;background:linear-gradient(150deg,#EFF6FF 0%,#F5F3FF 50%,#FEF3C7 100%);color:var(--g900);min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--g200);padding:10px 16px 8px}
+  .topbar-inner{max-width:540px;margin:0 auto}
+  .topbar-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .topbar-meta span{font-size:0.82rem;font-weight:700}
+  .step-label{color:var(--g500)}.pct{color:var(--blue);font-weight:800!important}
+  .prog-track{height:8px;background:var(--g200);border-radius:99px;overflow:hidden}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:99px;transition:width 0.4s}
+  .content-area{flex:1;padding:16px;overflow-y:auto}
+  .card{background:#fff;border-radius:22px;padding:24px 20px;box-shadow:0 4px 24px rgba(0,0,0,0.07);max-width:540px;margin:0 auto;animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+  /* 3D canvas */
+  .three-wrap{position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;margin:12px 0;background:linear-gradient(135deg,#f8fafc,#eef2ff);border:2px solid var(--g200);cursor:grab;touch-action:none}
+  .three-wrap:active{cursor:grabbing}
+  .three-wrap canvas{display:block;width:100%!important;height:100%!important}
+  .drag-hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.55);color:#fff;font-size:0.75rem;font-weight:700;padding:3px 12px;border-radius:20px;pointer-events:none;animation:hintPulse 2.5s ease-in-out infinite}
+  @keyframes hintPulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+  .shape-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+  .shape-head .ico{font-size:1.8rem}.shape-head h2{font-size:1.25rem;font-weight:900}.shape-head .zh{color:var(--purple);font-weight:700;font-size:0.95rem}
+  .num-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;margin-top:14px}
+  .num-card{border-radius:14px;padding:14px 8px}.num-card .big{font-size:2rem;font-weight:900}.num-card .lbl{font-size:0.78rem;font-weight:700;color:var(--g700);line-height:1.3;margin-top:2px}
+  .note-box{border-radius:12px;padding:10px 14px;margin-top:10px;font-size:0.9rem;display:flex;align-items:center;gap:10px}
+  .tip-box{background:var(--orange-l);border:2px dashed var(--orange);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:0.92rem;display:flex;align-items:center;gap:10px}
+  .info-box{border-radius:16px;padding:18px 20px;line-height:2;font-size:1rem}
+  .info-box.blue{background:var(--blue-l);border-left:5px solid var(--blue)}
+  .info-box.orange{background:var(--orange-l);border-left:5px solid var(--orange)}
+  .feat{display:flex;gap:14px;align-items:flex-start;border-radius:14px;padding:14px 18px;margin-bottom:10px}
+  .feat-num{font-size:1.6rem;font-weight:900;line-height:1;flex-shrink:0}.feat-text{font-size:1rem;line-height:1.8}
+
+  .reveal-btn{display:inline-block;min-width:55px;padding:4px 12px;border-radius:10px;border:2.5px dashed var(--blue);background:#fff;color:var(--blue);font-weight:800;font-size:1.05rem;cursor:pointer;transition:all .25s;font-family:inherit}
+  .reveal-btn.show{background:var(--blue);color:#fff;border-style:solid}
+  .reveal-btn.green{border-color:var(--green);color:var(--green)}.reveal-btn.green.show{background:var(--green);color:#fff}
+  .reveal-btn.red{border-color:var(--red);color:var(--red)}.reveal-btn.red.show{background:var(--red);color:#fff}
+  .fill-box{background:var(--g50);border-radius:14px;padding:18px 20px;font-size:1rem;line-height:2.4;border:2px solid var(--g200)}
+  .fill-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-weight:900;font-size:1rem;margin-right:8px}
+  .fill-hint{margin-top:10px;font-size:0.85rem;color:#9CA3AF;text-align:center}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .cmp-box{border-radius:16px;padding:16px;text-align:center}.cmp-box.left{background:var(--blue-l);border:2.5px solid var(--blue)}.cmp-box.right{background:var(--orange-l);border:2.5px solid var(--orange)}
+  .cmp-box h3{font-weight:900;font-size:1.05rem;margin-top:4px}.cmp-box .czh{color:var(--purple);font-weight:700;font-size:0.85rem}
+  .cmp-list{text-align:left;font-size:0.85rem;margin-top:10px;line-height:2;list-style:none}.cmp-list li::before{content:'✅ '}
+  .same-box{background:var(--pink-l);border:2px solid var(--pink);border-radius:14px;padding:14px 16px;text-align:center;margin-top:14px;font-size:0.95rem}
+
+  .quiz-q{margin:12px 0;padding:14px 18px;background:var(--g50);border-radius:14px;border:2px solid var(--g200)}
+  .q-text{font-weight:700;margin-bottom:8px;font-size:0.95rem;line-height:1.6;display:flex;align-items:center;gap:8px}
+  .q-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;font-size:0.8rem;flex-shrink:0}
+  .quiz-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .quiz-opt{padding:8px 18px;border-radius:10px;border:2.5px solid #D1D5DB;background:#fff;color:var(--g700);font-weight:700;font-size:0.95rem;cursor:pointer;font-family:inherit;transition:all .2s}
+  .quiz-opt.correct{background:var(--green-l);border-color:var(--green);color:#065F46}.quiz-opt.wrong{background:var(--red-l);border-color:var(--red);color:#991B1B}
+  .quiz-result{background:var(--green-l);border-radius:14px;padding:16px 20px;text-align:center;margin-top:14px;border:2px solid var(--green)}
+
+  .formula-big{background:linear-gradient(135deg,#FDE68A,#FEF3C7);border:3px dashed var(--orange);border-radius:18px;padding:24px 20px;text-align:center}
+  .f-text{font-size:1.35rem;font-weight:900;color:#92400E;line-height:1.8}
+  .formula-examples{margin-top:16px;font-size:0.95rem;line-height:2.2}
+  .fe{display:flex;align-items:center;gap:8px;margin-bottom:4px}.fe-tag{padding:2px 10px;border-radius:8px;font-weight:700;font-size:0.9rem}
+
+  .done-box{text-align:center}
+  .done-list{margin:20px auto;max-width:340px;background:#EFF6FF;border-radius:16px;padding:18px 20px;text-align:left;font-size:0.93rem;line-height:2}
+  .restart-btn{margin-top:20px;padding:12px 28px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-weight:800;font-size:1rem;cursor:pointer;font-family:inherit}
+
+  .bottombar{position:sticky;bottom:0;z-index:100;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-top:1px solid var(--g200);padding:12px 16px}
+  .bottombar-inner{max-width:540px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .btn-prev,.btn-next{padding:10px 22px;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;font-family:inherit;transition:all .2s}
+  .btn-prev{border:2px solid #D1D5DB;background:#fff;color:var(--g700)}.btn-prev:disabled{background:var(--g100);color:#9CA3AF;cursor:default}
+  .btn-next{border:none;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-weight:800;animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .dots{display:flex;gap:4px}.dot{width:7px;height:7px;border-radius:99px;background:var(--g200);transition:all .3s;cursor:pointer}.dot.active{width:18px;background:var(--blue)}.dot.done{background:var(--blue)}
+
+  .confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}.confetti-piece{position:absolute;top:-20px;width:10px;height:10px}
+  @keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+
+  .step{display:none}.step.active{display:block}
+  .cmp-3d{height:100px;border-radius:12px;overflow:hidden;margin:8px auto;background:linear-gradient(135deg,#f8fafc,#eef2ff);border:1.5px solid var(--g200);cursor:grab;touch-action:none}
+
+  @media(max-width:480px){.card{padding:20px 16px}.compare{grid-template-columns:1fr}.three-wrap{height:200px}.num-grid{gap:6px}}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-inner">
+  <div class="topbar-meta"><span class="step-label" id="stepLabel">🚀 第 1 / 16 步</span><span class="pct" id="pctLabel">6%</span></div>
+  <div class="prog-track"><div class="prog-fill" id="progFill" style="width:6%"></div></div>
+</div></div>
+
+<div class="content-area" id="contentArea">
+
+<!-- ═══ STEP 0: Welcome ═══ -->
+<div class="step active" data-step="0"><div class="card">
+  <div style="text-align:center;font-size:3.5rem;margin-bottom:8px">🏗️</div>
+  <h1 style="text-align:center;font-size:1.55rem;font-weight:900;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px">3-D Shapes 立體圖形</h1>
+  <p style="text-align:center;color:var(--purple);font-weight:700;font-size:1.05rem;margin-bottom:16px">Prisms 棱柱體 &amp; Cylinders 圓柱體</p>
+  <div style="background:#EFF6FF;border-radius:16px;padding:18px 20px;text-align:center;line-height:2;font-size:1rem">
+    📖 今日我哋會一步一步學識：
+    <div style="text-align:left;max-width:280px;margin:8px auto 0">
+      <div>🔹 Prism 棱柱體係咩？</div>
+      <div>🔹 6 種唔同嘅立體圖形</div>
+      <div>🔹 <strong>可以用手指轉動 3D 模型！</strong>👆</div>
+      <div>🔹 最後有互動小測驗！🧠</div>
+    </div>
+  </div>
+  <p style="text-align:center;margin-top:16px;font-size:0.88rem;color:#9CA3AF">總共 16 步 · 每步只學一個重點 · 慢慢嚟 💪</p>
+</div></div>
+
+<!-- ═══ STEP 1: What is Prism ═══ -->
+<div class="step" data-step="1"><div class="card">
+  <div class="shape-head"><span class="ico">📐</span><h2>甚麼是 Prism？</h2><span class="zh">棱柱體</span></div>
+  <div class="three-wrap" id="scene-prism-intro"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="info-box blue">
+    <strong style="font-size:1.15rem">想像一下：</strong><br>
+    用餅乾模 🍪 壓出一個形狀，<br>然後向上「拉長」變成一條柱。<br><strong>呢個就係 Prism！</strong>
+  </div>
+</div></div>
+
+<!-- ═══ STEP 2: 3 Features ═══ -->
+<div class="step" data-step="2"><div class="card">
+  <h2 style="font-size:1.2rem;font-weight:900;margin-bottom:14px">🔑 Prism 棱柱體的 3 個特徵</h2>
+  <div class="feat" style="background:var(--blue-l);border-left:5px solid var(--blue)"><span class="feat-num" style="color:var(--blue)">①</span><div class="feat-text">有 <strong>2 個 Bases</strong>（底面）<br><span style="font-size:0.9rem">→ 形狀<strong>相同</strong> identical + <strong>平行</strong> parallel</span></div></div>
+  <div class="feat" style="background:var(--red-l);border-left:5px solid var(--red)"><span class="feat-num" style="color:var(--red)">②</span><div class="feat-text"><strong>Lateral faces</strong>（側面）<br><span style="font-size:0.9rem">→ 全部都係 <strong>長方形 rectangles</strong></span></div></div>
+  <div class="feat" style="background:var(--green-l);border-left:5px solid var(--green)"><span class="feat-num" style="color:var(--green)">③</span><div class="feat-text">側面係 <strong>flat surfaces</strong>（平面）<br><span style="font-size:0.9rem">→ 唔係彎嘅！係平嘅！</span></div></div>
+  <div class="tip-box"><span style="font-size:1.3rem">💡</span><span><strong>記住：</strong>底面係咩形狀 → 就叫咩 Prism！</span></div>
+</div></div>
+
+<!-- ═══ STEP 3: Triangular Prism ═══ -->
+<div class="step" data-step="3"><div class="card">
+  <div class="shape-head"><span class="ico">🔺</span><h2>Triangular Prism</h2><span class="zh">三角棱柱體</span></div>
+  <div class="three-wrap" id="scene-tri"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="num-grid">
+    <div class="num-card" style="background:var(--blue-l)"><div class="big" style="color:var(--blue)">2</div><div class="lbl">Bases 底面</div></div>
+    <div class="num-card" style="background:var(--red-l)"><div class="big" style="color:var(--red)">3</div><div class="lbl">Lateral Faces 側面</div></div>
+    <div class="num-card" style="background:var(--green-l)"><div class="big" style="color:var(--green)">5</div><div class="lbl">Total Faces 總面數</div></div>
+  </div>
+  <div class="note-box" style="background:var(--orange-l)"><span style="font-size:1.2rem">🍫</span><span>生活例子：Toblerone 三角朱古力、帳篷 🏕️</span></div>
+</div></div>
+
+<!-- ═══ STEP 4: Cube ═══ -->
+<div class="step" data-step="4"><div class="card">
+  <div class="shape-head"><span class="ico">🟩</span><h2>Quadrilateral Prism</h2><span class="zh">四角棱柱體</span></div>
+  <div class="three-wrap" id="scene-cube"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="num-grid">
+    <div class="num-card" style="background:var(--blue-l)"><div class="big" style="color:var(--blue)">2</div><div class="lbl">Bases 底面</div></div>
+    <div class="num-card" style="background:var(--red-l)"><div class="big" style="color:var(--red)">4</div><div class="lbl">Lateral Faces 側面</div></div>
+    <div class="num-card" style="background:var(--green-l)"><div class="big" style="color:var(--green)">6</div><div class="lbl">Total Faces 總面數</div></div>
+  </div>
+  <div class="note-box" style="background:var(--green-l);border:2px solid var(--green)"><span style="font-size:1.2rem">💡</span><span><strong>Cube 正方體</strong>係特別嘅四角棱柱體 —— 所有面都係正方形！</span></div>
+  <div class="note-box" style="background:var(--orange-l)"><span style="font-size:1.2rem">🎲</span><span>生活例子：骰子、魔方</span></div>
+</div></div>
+
+<!-- ═══ STEP 5: Cuboid ═══ -->
+<div class="step" data-step="5"><div class="card">
+  <div class="shape-head"><span class="ico">📦</span><h2>Rectangular Prism</h2><span class="zh">長方棱柱體</span></div>
+  <div class="three-wrap" id="scene-cuboid"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="num-grid">
+    <div class="num-card" style="background:var(--blue-l)"><div class="big" style="color:var(--blue)">2</div><div class="lbl">Bases 底面</div></div>
+    <div class="num-card" style="background:var(--red-l)"><div class="big" style="color:var(--red)">4</div><div class="lbl">Lateral Faces 側面</div></div>
+    <div class="num-card" style="background:var(--green-l)"><div class="big" style="color:var(--green)">6</div><div class="lbl">Total Faces 總面數</div></div>
+  </div>
+  <div class="note-box" style="background:var(--green-l);border:2px solid var(--green)"><span style="font-size:1.2rem">💡</span><span><strong>Cuboid 長方體</strong> = Rectangular Prism 嘅另一個名！</span></div>
+  <div class="note-box" style="background:var(--orange-l)"><span style="font-size:1.2rem">📦</span><span>生活例子：鞋盒、書本、磚頭</span></div>
+</div></div>
+
+<!-- ═══ STEP 6: Pentagonal ═══ -->
+<div class="step" data-step="6"><div class="card">
+  <div class="shape-head"><span class="ico">⬠</span><h2>Pentagonal Prism</h2><span class="zh">五角棱柱體</span></div>
+  <div class="three-wrap" id="scene-pent"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="num-grid">
+    <div class="num-card" style="background:var(--blue-l)"><div class="big" style="color:var(--blue)">2</div><div class="lbl">Bases 底面</div></div>
+    <div class="num-card" style="background:var(--red-l)"><div class="big" style="color:var(--red)">5</div><div class="lbl">Lateral Faces 側面</div></div>
+    <div class="num-card" style="background:var(--green-l)"><div class="big" style="color:var(--green)">7</div><div class="lbl">Total Faces 總面數</div></div>
+  </div>
+  <div class="note-box" style="background:var(--orange-l)"><span style="font-size:1.2rem">✏️</span><span>生活例子：五角形鉛筆</span></div>
+</div></div>
+
+<!-- ═══ STEP 7: Hexagonal ═══ -->
+<div class="step" data-step="7"><div class="card">
+  <div class="shape-head"><span class="ico">⬡</span><h2>Hexagonal Prism</h2><span class="zh">六角棱柱體</span></div>
+  <div class="three-wrap" id="scene-hex"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="num-grid">
+    <div class="num-card" style="background:var(--blue-l)"><div class="big" style="color:var(--blue)">2</div><div class="lbl">Bases 底面</div></div>
+    <div class="num-card" style="background:var(--red-l)"><div class="big" style="color:var(--red)">6</div><div class="lbl">Lateral Faces 側面</div></div>
+    <div class="num-card" style="background:var(--green-l)"><div class="big" style="color:var(--green)">8</div><div class="lbl">Total Faces 總面數</div></div>
+  </div>
+  <div class="note-box" style="background:var(--orange-l)"><span style="font-size:1.2rem">🔩</span><span>生活例子：螺絲帽、蜂巢 🐝</span></div>
+</div></div>
+
+<!-- ═══ STEP 8: Formula ═══ -->
+<div class="step" data-step="8"><div class="card">
+  <div style="text-align:center;font-size:2.5rem;margin-bottom:8px">🧮</div>
+  <h2 style="text-align:center;font-size:1.2rem;font-weight:900;margin-bottom:16px">記住呢條公式！</h2>
+  <div class="formula-big"><div class="f-text">Total Faces 總面數<br><span style="font-size:1.8rem">=</span><br>底面邊數 + 2</div></div>
+  <div class="formula-examples">
+    <div class="fe"><span class="fe-tag" style="background:var(--blue-l)">🔺 三角 = 3 邊</span> → 3+2 = <strong>5</strong> 個面</div>
+    <div class="fe"><span class="fe-tag" style="background:var(--green-l)">🟩 四角 = 4 邊</span> → 4+2 = <strong>6</strong> 個面</div>
+    <div class="fe"><span class="fe-tag" style="background:var(--purple-l)">⬠ 五角 = 5 邊</span> → 5+2 = <strong>7</strong> 個面</div>
+    <div class="fe"><span class="fe-tag" style="background:var(--pink-l)">⬡ 六角 = 6 邊</span> → 6+2 = <strong>8</strong> 個面</div>
+  </div>
+</div></div>
+
+<!-- ═══ STEP 9: What is Cylinder ═══ -->
+<div class="step" data-step="9"><div class="card">
+  <div class="shape-head"><span class="ico">🥫</span><h2>甚麼是 Cylinder？</h2><span class="zh">圓柱體</span></div>
+  <div class="three-wrap" id="scene-cyl"><div class="drag-hint">👆 用手指轉動模型</div></div>
+  <div class="info-box orange">
+    <strong>Cylinder 圓柱體</strong> 好似一個罐頭 🥫<br>上下兩個<strong>圓形</strong>底面<br>中間包住一個<strong>彎曲嘅</strong>側面！
+  </div>
+</div></div>
+
+<!-- ═══ STEP 10: Cylinder Features ═══ -->
+<div class="step" data-step="10"><div class="card">
+  <h2 style="font-size:1.2rem;font-weight:900;margin-bottom:14px">🔍 Cylinder 圓柱體的特徵</h2>
+  <div class="feat" style="background:var(--blue-l);border-left:5px solid var(--blue)"><span class="feat-num" style="color:var(--blue)">①</span><div class="feat-text">有 <strong>2 個 circular bases</strong>（圓形底面）<br><span style="font-size:0.9rem">→ 相同 identical + 平行 parallel</span></div></div>
+  <div class="feat" style="background:var(--red-l);border-left:5px solid var(--red)"><span class="feat-num" style="color:var(--red)">②</span><div class="feat-text">側面係 <strong>curved surface</strong>（曲面）<br><span style="font-size:0.9rem">→ 唔係 flat！係彎嘅！🌀</span></div></div>
+  <div class="feat" style="background:var(--green-l);border-left:5px solid var(--green)"><span class="feat-num" style="color:var(--green)">③</span><div class="feat-text">總共 <strong>3 個 faces</strong><br><span style="font-size:0.9rem">→ 2 個底 + 1 個曲面</span></div></div>
+  <div class="tip-box"><span style="font-size:1.3rem">🤔</span><span>把罐頭嘅標籤紙撕下來攤平 → 會變成<strong>長方形</strong>！</span></div>
+</div></div>
+
+<!-- ═══ STEP 11: VS ═══ -->
+<div class="step" data-step="11"><div class="card">
+  <h2 style="text-align:center;font-size:1.25rem;font-weight:900;margin-bottom:14px">⚔️ Prism VS Cylinder</h2>
+  <div class="compare">
+    <div class="cmp-box left">
+      <div class="cmp-3d" id="scene-vs-prism"></div>
+      <h3>Prism</h3><div class="czh">棱柱體</div>
+      <ul class="cmp-list"><li>底面：<strong>多邊形</strong></li><li>側面：<strong>平面</strong> flat</li><li>側面：長方形</li></ul>
+    </div>
+    <div class="cmp-box right">
+      <div class="cmp-3d" id="scene-vs-cyl"></div>
+      <h3>Cylinder</h3><div class="czh">圓柱體</div>
+      <ul class="cmp-list"><li>底面：<strong>圓形</strong></li><li>側面：<strong>曲面</strong> curved</li><li>只有 1 個側面</li></ul>
+    </div>
+  </div>
+  <div class="same-box">✨ <strong>相同點：</strong>都有 <strong>2 個相同</strong>且<strong>平行</strong>的底面！</div>
+</div></div>
+
+<!-- ═══ STEP 12: Fill Q7 ═══ -->
+<div class="step" data-step="12"><div class="card">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><span class="fill-num">7</span><h2 style="font-size:1.1rem;font-weight:800">填充題：Prism 棱柱體</h2></div>
+  <div class="fill-box">
+    A <strong>prism</strong> has <button class="reveal-btn" onclick="toggleReveal(this,'2')">👆 撳我</button> bases<br>
+    which are <button class="reveal-btn green" onclick="toggleReveal(this,'identical 相同')">👆 撳我</button>
+    and <button class="reveal-btn green" onclick="toggleReveal(this,'parallel 平行')">👆 撳我</button> to each other.<br><br>
+    The lateral faces are <button class="reveal-btn red" onclick="toggleReveal(this,'flat 平')">👆 撳我</button> surfaces<br>
+    and are <button class="reveal-btn red" onclick="toggleReveal(this,'rectangles 長方形')">👆 撳我</button>.
+  </div>
+  <div class="fill-hint">👆 撳按鈕睇答案！</div>
+</div></div>
+
+<!-- ═══ STEP 13: Fill Q8 ═══ -->
+<div class="step" data-step="13"><div class="card">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><span class="fill-num">8</span><h2 style="font-size:1.1rem;font-weight:800">填充題：Cylinder 圓柱體</h2></div>
+  <div class="fill-box">
+    A <strong>cylinder</strong> has <button class="reveal-btn" onclick="toggleReveal(this,'2')">👆 撳我</button> circular bases<br>
+    which are <button class="reveal-btn green" onclick="toggleReveal(this,'identical 相同')">👆 撳我</button>
+    and <button class="reveal-btn green" onclick="toggleReveal(this,'parallel 平行')">👆 撳我</button> to each other.<br><br>
+    The lateral face is a <button class="reveal-btn red" onclick="toggleReveal(this,'curved 曲面')">👆 撳我</button> surface.
+  </div>
+  <div class="fill-hint">👆 撳按鈕睇答案！</div>
+</div></div>
+
+<!-- ═══ STEP 14: Quiz ═══ -->
+<div class="step" data-step="14"><div class="card">
+  <div style="text-align:center;font-size:2rem;margin-bottom:4px">🧠</div>
+  <h2 style="text-align:center;font-size:1.2rem;font-weight:900;margin-bottom:14px">小測驗 Quick Quiz！</h2>
+  <div class="quiz-q"><div class="q-text"><span class="q-num">1</span>Prism 有幾多個 bases（底面）？</div><div class="quiz-opts"><button class="quiz-opt" onclick="checkQuiz(this,false)">1 個</button><button class="quiz-opt" onclick="checkQuiz(this,true)">2 個</button><button class="quiz-opt" onclick="checkQuiz(this,false)">3 個</button></div></div>
+  <div class="quiz-q"><div class="q-text"><span class="q-num">2</span>Prism 嘅側面係咩形狀？</div><div class="quiz-opts"><button class="quiz-opt" onclick="checkQuiz(this,false)">三角形</button><button class="quiz-opt" onclick="checkQuiz(this,true)">長方形</button><button class="quiz-opt" onclick="checkQuiz(this,false)">圓形</button></div></div>
+  <div class="quiz-q"><div class="q-text"><span class="q-num">3</span>Cylinder 嘅側面係 flat 定 curved？</div><div class="quiz-opts"><button class="quiz-opt" onclick="checkQuiz(this,false)">Flat 平面</button><button class="quiz-opt" onclick="checkQuiz(this,true)">Curved 曲面</button></div></div>
+  <div class="quiz-q"><div class="q-text"><span class="q-num">4</span>Hexagonal Prism 有幾多個 faces？</div><div class="quiz-opts"><button class="quiz-opt" onclick="checkQuiz(this,false)">6 個</button><button class="quiz-opt" onclick="checkQuiz(this,false)">7 個</button><button class="quiz-opt" onclick="checkQuiz(this,true)">8 個</button></div></div>
+  <div class="quiz-q"><div class="q-text"><span class="q-num">5</span>Cube 係邊種 prism？</div><div class="quiz-opts"><button class="quiz-opt" onclick="checkQuiz(this,false)">Triangular</button><button class="quiz-opt" onclick="checkQuiz(this,true)">Quadrilateral</button><button class="quiz-opt" onclick="checkQuiz(this,false)">Hexagonal</button></div></div>
+  <div id="quizResult" style="display:none"></div>
+</div></div>
+
+<!-- ═══ STEP 15: Done ═══ -->
+<div class="step" data-step="15"><div class="card"><div class="done-box">
+  <div style="font-size:4rem;margin-bottom:8px">🎉</div>
+  <h2 style="font-size:1.5rem;font-weight:900;margin-bottom:6px">完成晒喇！</h2>
+  <p style="color:var(--green);font-weight:700;font-size:1.1rem">你好叻！</p>
+  <div class="done-list"><strong>今日你學識咗：</strong><div>✅ Prism 棱柱體係咩</div><div>✅ 6 種立體圖形（可以 3D 轉動！）</div><div>✅ 點樣計 Total Faces 總面數</div><div>✅ Prism 同 Cylinder 嘅分別</div></div>
+  <div style="background:var(--orange-l);border-radius:14px;padding:14px 18px;font-size:0.92rem;border:2px dashed var(--orange);margin-top:14px">👀 <strong>功課挑戰：</strong><br>回家搵 3 個 Prisms 同 2 個 Cylinders，畫低佢哋！</div>
+  <button class="restart-btn" onclick="goTo(0)">🔄 由頭再睇一次</button>
+</div></div></div>
+
+</div><!-- /content-area -->
+
+<div class="bottombar"><div class="bottombar-inner">
+  <button class="btn-prev" id="btnPrev" onclick="goPrev()">← 上一步</button>
+  <div class="dots" id="dots"></div>
+  <button class="btn-next" id="btnNext" onclick="goNext()">下一步 →</button>
+</div></div>
+
+<div class="confetti-wrap" id="confettiWrap" style="display:none"></div>
+
+<script>
+/* ═══════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════ */
+const TOTAL=16, EMOJIS=['🚀','📐','🔑','🔺','🟩','📦','⬠','⬡','🧮','🥫','🔍','⚔️','✏️','✏️','🧠','🎉'];
+let current=0, quizAnswered=0, quizCorrect=0;
+
+const dotsEl=document.getElementById('dots');
+for(let i=0;i<TOTAL;i++){const d=document.createElement('div');d.className='dot'+(i===0?' active done':'');d.onclick=()=>goTo(i);dotsEl.appendChild(d)}
+
+function goTo(n){
+  document.querySelector('.step.active').classList.remove('active');
+  current=n;
+  const t=document.querySelector(`.step[data-step="${n}"]`);
+  void t.offsetWidth;t.classList.add('active');
+  updateUI();
+  document.getElementById('contentArea').scrollTop=0;
+  if(n===TOTAL-1)fireConfetti();
+  // Init 3D scenes that are now visible
+  requestAnimationFrame(()=>initVisibleScenes());
+}
+function goNext(){if(current<TOTAL-1)goTo(current+1)}
+function goPrev(){if(current>0)goTo(current-1)}
+function updateUI(){
+  const pct=Math.round(((current+1)/TOTAL)*100);
+  document.getElementById('stepLabel').textContent=`${EMOJIS[current]} 第 ${current+1} / ${TOTAL} 步`;
+  document.getElementById('pctLabel').textContent=pct+'%';
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('btnPrev').disabled=current===0;
+  document.getElementById('btnNext').style.display=current===TOTAL-1?'none':'';
+  const dots=dotsEl.children;
+  for(let i=0;i<TOTAL;i++){dots[i].className='dot';if(i===current)dots[i].classList.add('active');if(i<=current)dots[i].classList.add('done')}
+}
+
+// Keyboard
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();goNext()}if(e.key==='ArrowLeft'){e.preventDefault();goPrev()}});
+
+// Reveal
+function toggleReveal(btn,ans){btn.classList.toggle('show');btn.textContent=btn.classList.contains('show')?ans:'👆 撳我'}
+
+// Quiz
+function checkQuiz(btn,isCorrect){
+  const q=btn.closest('.quiz-q');if(q.dataset.answered)return;q.dataset.answered='true';quizAnswered++;
+  const opts=q.querySelectorAll('.quiz-opt');opts.forEach(o=>{o.style.cursor='default'});
+  if(isCorrect){btn.classList.add('correct');btn.textContent+=' ✅';quizCorrect++}
+  else{btn.classList.add('wrong');btn.textContent+=' ❌';opts.forEach(o=>{if(o!==btn&&o.getAttribute('onclick').includes('true')){o.classList.add('correct');o.textContent+=' ✅'}})}
+  if(quizAnswered>=5){const r=document.getElementById('quizResult');r.style.display='block';r.className='quiz-result';r.innerHTML=`<div style="font-size:1.5rem;margin-bottom:4px">🎯</div><strong>你答對咗 ${quizCorrect} / 5 題！</strong><div style="margin-top:4px;font-size:1.3rem;letter-spacing:3px">${'⭐'.repeat(quizCorrect)}</div>`}
+}
+
+// Confetti
+function fireConfetti(){
+  const w=document.getElementById('confettiWrap');w.style.display='block';w.innerHTML='';
+  const colors=['#2563EB','#059669','#D97706','#EC4899','#7C3AED','#EF4444'];
+  for(let i=0;i<35;i++){const p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'%';p.style.background=colors[i%6];p.style.borderRadius=Math.random()>.5?'50%':'2px';p.style.animation=`confettiFall ${1.5+Math.random()*2}s ease-in ${Math.random()*.8}s forwards`;w.appendChild(p)}
+  setTimeout(()=>{w.style.display='none'},4000)
+}
+
+/* ═══════════════════════════════════════
+   THREE.JS 3D SHAPES
+   ═══════════════════════════════════════ */
+const scenes={};
+const COLORS={
+  base:0x3B82F6, lateral:0x93C5FD, edge:0x1E40AF,
+  baseCube:0x10B981, latCube:0x6EE7B7,
+  baseCuboid:0xF59E0B, latCuboid:0xFDE68A,
+  basePent:0x8B5CF6, latPent:0xC4B5FD,
+  baseHex:0xEC4899, latHex:0xFBCFE8,
+  baseCyl:0xF59E0B, latCyl:0xFDE68A,
+};
+
+function createScene(containerId,buildMeshFn,autoRotateSpeed){
+  const container=document.getElementById(containerId);
+  if(!container||scenes[containerId])return;
+  const w=container.clientWidth,h=container.clientHeight;
+  if(w===0||h===0)return; // not visible yet
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(35,w/h,0.1,100);
+  camera.position.set(0,1.5,4.5);
+  camera.lookAt(0,0,0);
+
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setSize(w,h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+  container.insertBefore(renderer.domElement,container.firstChild);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff,0.6));
+  const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(3,4,5);scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0xffffff,0.3);dl2.position.set(-3,-2,-3);scene.add(dl2);
+
+  const group=new THREE.Group();
+  buildMeshFn(group);
+  scene.add(group);
+
+  // Drag rotation
+  let isDragging=false,prevX=0,prevY=0,rotVelX=0,rotVelY=0;
+  const onStart=e=>{isDragging=true;const p=e.touches?e.touches[0]:e;prevX=p.clientX;prevY=p.clientY;rotVelX=0;rotVelY=0};
+  const onMove=e=>{if(!isDragging)return;e.preventDefault();const p=e.touches?e.touches[0]:e;const dx=p.clientX-prevX,dy=p.clientY-prevY;rotVelY=dx*0.01;rotVelX=dy*0.01;group.rotation.y+=dx*0.01;group.rotation.x+=dy*0.01;prevX=p.clientX;prevY=p.clientY};
+  const onEnd=()=>{isDragging=false};
+  container.addEventListener('mousedown',onStart);container.addEventListener('mousemove',onMove);container.addEventListener('mouseup',onEnd);container.addEventListener('mouseleave',onEnd);
+  container.addEventListener('touchstart',onStart,{passive:false});container.addEventListener('touchmove',onMove,{passive:false});container.addEventListener('touchend',onEnd);
+
+  const speed=autoRotateSpeed||0.003;
+  function animate(){
+    requestAnimationFrame(animate);
+    if(!isDragging){
+      group.rotation.y+=speed;
+      // damping
+      if(Math.abs(rotVelX)>0.0001){group.rotation.x+=rotVelX;rotVelX*=0.95}
+      if(Math.abs(rotVelY)>0.0001){group.rotation.y+=rotVelY;rotVelY*=0.95}
+    }
+    renderer.render(scene,camera);
+  }
+  animate();
+  scenes[containerId]=true;
+}
+
+// ─── Prism builder: extrude a regular polygon ───
+function buildPrism(group,sides,height,radius,baseColor,latColor){
+  const shape=new THREE.Shape();
+  for(let i=0;i<sides;i++){
+    const angle=(i/sides)*Math.PI*2-Math.PI/2;
+    const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+    if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+  }
+  shape.closePath();
+  const extrudeSettings={depth:height,bevelEnabled:false};
+  const geo=new THREE.ExtrudeGeometry(shape,extrudeSettings);
+
+  // Color faces: base faces vs lateral
+  const posAttr=geo.attributes.position;
+  const colArr=new Float32Array(posAttr.count*3);
+  const bc=new THREE.Color(baseColor),lc=new THREE.Color(latColor);
+
+  // ExtrudeGeometry groups: 0=lateral, 1=top cap, 2=bottom cap (for r128)
+  // We'll color by face groups
+  const groups=geo.groups;
+  for(const g of groups){
+    const c=(g.materialIndex===0)?lc:bc;
+    for(let i=g.start;i<g.start+g.count;i++){
+      colArr[i*3]=c.r;colArr[i*3+1]=c.g;colArr[i*3+2]=c.b;
+    }
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(colArr,3));
+
+  const mat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,transparent:true,opacity:0.88});
+  const mesh=new THREE.Mesh(geo,mat);
+
+  // Wireframe
+  const wire=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x1E293B,linewidth:1.5}));
+
+  const g2=new THREE.Group();
+  g2.add(mesh);g2.add(wire);
+  g2.rotation.x=-Math.PI/2;
+  g2.position.y=height/2;
+  g2.position.z=-height/2; // center
+  group.add(g2);
+}
+
+function buildCylinder(group,baseColor,latColor){
+  const geo=new THREE.CylinderGeometry(1,1,1.8,32);
+  const mat=new THREE.MeshPhongMaterial({color:latColor,transparent:true,opacity:0.75});
+  const mesh=new THREE.Mesh(geo,mat);
+
+  // Top and bottom caps
+  const capGeo=new THREE.CircleGeometry(1,32);
+  const capMat=new THREE.MeshPhongMaterial({color:baseColor,transparent:true,opacity:0.9});
+  const topCap=new THREE.Mesh(capGeo,capMat);topCap.rotation.x=-Math.PI/2;topCap.position.y=0.9;
+  const botCap=new THREE.Mesh(capGeo.clone(),capMat.clone());botCap.rotation.x=Math.PI/2;botCap.position.y=-0.9;
+
+  const wire=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x92400E}));
+
+  group.add(mesh);group.add(topCap);group.add(botCap);group.add(wire);
+}
+
+// ─── Scene definitions ───
+const SCENE_DEFS={
+  'scene-prism-intro':g=>buildPrism(g,3,1.8,1,COLORS.base,COLORS.lateral),
+  'scene-tri':g=>buildPrism(g,3,1.8,1,COLORS.base,COLORS.lateral),
+  'scene-cube':g=>buildPrism(g,4,1.6,0.9,COLORS.baseCube,COLORS.latCube),
+  'scene-cuboid':g=>{
+    // Custom cuboid (non-uniform)
+    const geo=new THREE.BoxGeometry(2,1.2,1);
+    const mats=[
+      new THREE.MeshPhongMaterial({color:COLORS.latCuboid,transparent:true,opacity:0.85}),
+      new THREE.MeshPhongMaterial({color:COLORS.latCuboid,transparent:true,opacity:0.85}),
+      new THREE.MeshPhongMaterial({color:COLORS.baseCuboid,transparent:true,opacity:0.9}),
+      new THREE.MeshPhongMaterial({color:COLORS.baseCuboid,transparent:true,opacity:0.9}),
+      new THREE.MeshPhongMaterial({color:COLORS.latCuboid,transparent:true,opacity:0.85}),
+      new THREE.MeshPhongMaterial({color:COLORS.latCuboid,transparent:true,opacity:0.85}),
+    ];
+    const mesh=new THREE.Mesh(geo,mats);
+    const wire=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x92400E}));
+    g.add(mesh);g.add(wire);
+  },
+  'scene-pent':g=>buildPrism(g,5,1.6,0.95,COLORS.basePent,COLORS.latPent),
+  'scene-hex':g=>buildPrism(g,6,1.5,0.95,COLORS.baseHex,COLORS.latHex),
+  'scene-cyl':g=>buildCylinder(g,COLORS.baseCyl,COLORS.latCyl),
+  'scene-vs-prism':g=>buildPrism(g,3,1.2,0.7,COLORS.base,COLORS.lateral),
+  'scene-vs-cyl':g=>buildCylinder(g,COLORS.baseCyl,COLORS.latCyl),
+};
+
+function initVisibleScenes(){
+  Object.keys(SCENE_DEFS).forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.closest('.step.active')&&!scenes[id]){
+      createScene(id,SCENE_DEFS[id]);
+    }
+  });
+}
+
+updateUI();
+requestAnimationFrame(()=>initVisibleScenes());
+</script>
+</body>
+</html>
